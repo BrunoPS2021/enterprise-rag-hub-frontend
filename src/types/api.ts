@@ -36,15 +36,30 @@ export interface MetricsResponse {
 }
 
 /**
+ * Registro retornado por GET /admin/activity para sincronizar consultas /ask
+ * entre múltiplos clientes, abas ou máquinas no Dashboard administrativo.
+ */
+export interface AdminActivityLog {
+  id: string;
+  timestamp: string;
+  question: string;
+  k: number;
+  maxDistance: number;
+  sourcesCount: number;
+  requestId: string;
+  responseTimeMs: string;
+}
+
+/**
  * Payload enviado para o endpoint POST /ask.
  * - question: pergunta feita pelo usuário na tela pública
- * - k: quantidade de trechos relevantes recuperados da base vetorial
- * - max_distance: limite de distância semântica para filtrar resultados
+ * - k: quantidade de trechos relevantes recuperados (opcional; usa padrão se omitido)
+ * - max_distance: limite de distância semântica (opcional; usa padrão se omitido)
  */
 export interface AskRequest {
   question: string;
-  k: number;
-  max_distance: number;
+  k?: number;
+  max_distance?: number;
 }
 
 /**
@@ -70,7 +85,7 @@ export interface IngestRequest {
  * Configurações visuais aceitas pelos endpoints de geração de gráfico.
  */
 export interface ChartStyleConfig {
-  chart_type: "bar" | "line" | "pie";
+  chart_type: "bar" | "barh" | "line" | "pie";
   title: string;
   xlabel?: string;
   ylabel?: string;
@@ -79,6 +94,11 @@ export interface ChartStyleConfig {
   panel_color: string;
   text_color: string;
   grid_color: string;
+  font_family?: string;
+  font_size?: number;
+  width?: number;
+  height?: number;
+  dpi?: number;
   show_grid: boolean;
 }
 
@@ -122,4 +142,13 @@ export interface SessionCallLog {
   requestId: string;
   responseTimeMs: string;
   environment?: EnvironmentTarget;
+}
+
+/**
+ * Configuração global de recuperação vetorial gerenciada pelo Admin
+ * e persistida no navegador para todas as consultas.
+ */
+export interface RetrievalConfig {
+  k: number;
+  max_distance: number;
 }

@@ -1,12 +1,8 @@
 // Importa FormEvent e KeyboardEvent como tipos por causa da regra verbatimModuleSyntax
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
-import { askQuestion } from "../services/ragApi";
+import { askQuestion, getSavedRetrievalConfig } from "../services/ragApi";
 // Importa SessionCallLog como tipo para manter o bundle limpo
 import type { SessionCallLog } from "../types/api";
-
-// Parâmetros fixos da busca vetorial usados internamente na tela pública
-const DEFAULT_K = 4;
-const DEFAULT_MAX_DISTANCE = 1.2;
 
 /**
  * Representa uma mensagem exibida no fluxo de conversa da área pública.
@@ -27,7 +23,7 @@ interface ChatViewProps {
 /**
  * Tela pública de Perguntas & Respostas do Enterprise RAG Hub.
  * Foca apenas na conversa com a base de conhecimento e nas fontes retornadas,
- * escondendo controles de recuperação (k / distância) e URL da API do usuário final.
+ * usando os parâmetros globais (k / max_distance) salvos pelo Admin no localStorage.
  */
 export function ChatView({ apiUrl, onLogCall }: ChatViewProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -49,12 +45,15 @@ export function ChatView({ apiUrl, onLogCall }: ChatViewProps) {
   }, [messages, loading]);
 
   /**
-   * Envia a pergunta para POST /ask usando os parâmetros padrão (k e max_distance),
+   * Envia a pergunta para POST /ask usando k e max_distance salvos pelo Admin,
    * exibe a resposta com fontes e registra o log da sessão para o Admin.
    */
   async function submitQuestion() {
     const trimmed = question.trim();
     if (!trimmed || loading) return;
+
+    // Lê a configuração ativa no envio para refletir imediatamente alterações feitas no Admin
+    const retrievalConfig = getSavedRetrievalConfig();
 
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
@@ -70,8 +69,8 @@ export function ChatView({ apiUrl, onLogCall }: ChatViewProps) {
       const result = await askQuestion(
         {
           question: trimmed,
-          k: DEFAULT_K,
-          max_distance: DEFAULT_MAX_DISTANCE,
+          k: retrievalConfig.k,
+          max_distance: retrievalConfig.max_distance,
         },
         apiUrl
       );
@@ -90,13 +89,13 @@ export function ChatView({ apiUrl, onLogCall }: ChatViewProps) {
         },
       ]);
 
-      // Registra a chamada internamente para o Dashboard administrativo acompanhar a sessão
+      // Registra a chamada com os parâmetros efetivos usados na consulta
       onLogCall({
         id: `log-${Date.now()}`,
         timestamp: new Date().toLocaleTimeString("pt-BR"),
         question: trimmed,
-        k: DEFAULT_K,
-        maxDistance: DEFAULT_MAX_DISTANCE,
+        k: retrievalConfig.k,
+        maxDistance: retrievalConfig.max_distance,
         sourcesCount: result.sources.length,
         requestId: reqId,
         responseTimeMs: latency,

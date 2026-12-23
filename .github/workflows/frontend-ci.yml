@@ -1,0 +1,48 @@
+name: Frontend CI
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+    branches: ["main", "master"]
+
+defaults:
+  run:
+    working-directory: enterprise-rag-hub-frontend
+
+jobs:
+  verify-and-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: enterprise-rag-hub-frontend/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Checagem estática TypeScript
+        run: npx tsc --noEmit
+
+      - name: Lint (se configurado no package.json)
+        run: npm run lint --if-present
+
+      - name: Build de produção (tsc -b && vite build)
+        run: npm run build
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://exemplo-backend.onrender.com' }}
+          VITE_DEFAULT_ENV: production
+
+      - name: Validar build com Docker
+        run: |
+          docker build \
+            --build-arg VITE_API_BASE_URL="${{ vars.VITE_API_BASE_URL || 'https://exemplo-backend.onrender.com' }}" \
+            --build-arg VITE_DEFAULT_ENV=production \
+            -t enterprise-rag-hub-frontend:ci .
