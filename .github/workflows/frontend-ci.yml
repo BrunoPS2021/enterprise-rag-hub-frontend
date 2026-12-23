@@ -30,6 +30,9 @@ jobs:
       - name: Lint (se configurado no package.json)
         run: npm run lint --if-present
 
+      - name: Rodar testes unitários e de componentes
+        run: npm test
+
       - name: Build de produção (tsc -b && vite build)
         run: npm run build
         env:
