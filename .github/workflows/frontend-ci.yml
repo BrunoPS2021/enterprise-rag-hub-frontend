@@ -6,10 +6,6 @@ on:
   pull_request:
     branches: ["main", "master"]
 
-defaults:
-  run:
-    working-directory: enterprise-rag-hub-frontend
-
 jobs:
   verify-and-build:
     runs-on: ubuntu-latest
@@ -23,9 +19,7 @@ jobs:
         with:
           node-version: "22"
           cache: "npm"
-          # Ajuste para "package-lock.json" se o repo for direto a pasta do frontend,
-          # ou remova "cache: npm" e essas duas linhas se não houver package-lock.json
-          cache-dependency-path: enterprise-rag-hub-frontend/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - name: Instalar dependências
         run: npm ci
