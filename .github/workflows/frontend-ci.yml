@@ -23,6 +23,8 @@ jobs:
         with:
           node-version: "22"
           cache: "npm"
+          # Ajuste para "package-lock.json" se o repo for direto a pasta do frontend,
+          # ou remova "cache: npm" e essas duas linhas se não houver package-lock.json
           cache-dependency-path: enterprise-rag-hub-frontend/package-lock.json
 
       - name: Instalar dependências
